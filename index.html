@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PT Field Circuit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14171a; --panel:#1c2126; --panel-2:#232a30; --line:#333c44;
+    --ink:#eef2f4; --ink-dim:#9aa6ae;
+    --amber:#e6981f; --rest:#2f6d6e; --go:#4c9a4f; --danger:#c65b3c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+    min-height:100dvh;display:flex;flex-direction:column;
+    transition:background .5s ease;padding-bottom:env(safe-area-inset-bottom);
+  }
+  body.s-ready{background:linear-gradient(180deg,#14171a 0%,#182228 100%)}
+  body.s-work{background:linear-gradient(180deg,#1a1710 0%,#2a2008 100%)}
+  body.s-rest{background:linear-gradient(180deg,#121a1a 0%,#122423 100%)}
+  body.s-roundrest{background:linear-gradient(180deg,#12181f 0%,#101f2b 100%)}
+  body.s-done{background:linear-gradient(180deg,#131a13 0%,#132615 100%)}
+
+  header{padding:16px 18px 10px;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .eyebrow{font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.22em;text-transform:uppercase;font-size:12px;color:var(--amber)}
+  .brand h1{font-family:'Oswald',sans-serif;font-weight:700;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1}
+  .brand .sub{color:var(--ink-dim);font-size:12px;letter-spacing:.04em}
+
+  .modes{display:flex;gap:6px}
+  .modes button{
+    flex:1;background:var(--panel);color:var(--ink-dim);border:1px solid var(--line);border-radius:8px;padding:9px 0;
+    font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:12px;cursor:pointer;transition:.15s;
+  }
+  .modes button.active{background:var(--panel-2);color:var(--ink);border-color:#4a5761}
+  .modes.gone{display:none}
+
+  main{flex:1;display:flex;flex-direction:column;padding:14px 18px}
+
+  .setup{display:flex;flex-direction:column;gap:16px}
+  .field label{display:block;font-family:'Oswald',sans-serif;font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:11px;color:var(--ink-dim);margin-bottom:8px}
+  .chips{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 10px;cursor:pointer;text-align:left;transition:.15s;color:var(--ink)}
+  .chip .tn{font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:16px}
+  .chip .td{font-size:11px;color:var(--ink-dim);margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.4}
+  .chip.sel{border-color:var(--amber);background:#241d0f;box-shadow:inset 0 0 0 1px var(--amber)}
+
+  .toggle{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .toggle .tl{font-size:14px;font-weight:500}
+  .toggle .ts{font-size:11px;color:var(--ink-dim);margin-top:2px}
+  .sw{width:46px;height:26px;border-radius:20px;background:#3a434b;border:none;position:relative;cursor:pointer;flex:none;transition:.2s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+  .sw.on{background:var(--amber)}
+  .sw.on::after{left:23px}
+
+  .summary{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--ink-dim);line-height:1.55}
+  .summary b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+  .preview{display:flex;flex-direction:column;gap:2px}
+  .prow{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:13px}
+  .prow:last-child{border-bottom:none}
+  .prow .pn{color:var(--ink)}
+  .prow .pv{color:var(--ink-dim);font-family:'Roboto Mono',monospace;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+  .start-btn{width:100%;padding:18px;border:none;border-radius:12px;cursor:pointer;background:var(--amber);color:#20160a;font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:18px;transition:.15s}
+  .start-btn:active{transform:translateY(1px)}
+  .hint{font-size:11px;color:var(--ink-dim);text-align:center;margin-top:-4px}
+
+  .runner{flex:1;display:flex;flex-direction:column}
+  .rail{display:flex;gap:4px;margin-bottom:16px}
+  .rail .seg{flex:1;height:5px;border-radius:3px;background:#2b333a;transition:.3s}
+  .rail .seg.done{background:var(--ink-dim)}
+  .rail .seg.cur{background:var(--amber)}
+
+  .phase{text-align:center;font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:.26em;text-transform:uppercase;font-size:15px;margin-bottom:2px;color:var(--ink-dim)}
+  body.s-work .phase{color:var(--amber)}
+  body.s-rest .phase,body.s-roundrest .phase{color:#5fbdbf}
+  body.s-done .phase{color:var(--go)}
+
+  .station{text-align:center;font-family:'Oswald',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1.02;font-size:clamp(28px,8vw,50px);margin:2px 0 4px}
+  .clock{text-align:center;font-family:'Roboto Mono',monospace;font-weight:700;font-size:clamp(70px,23vw,140px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:6px 0}
+  body.s-work .clock{color:var(--amber)}
+  .reps-unit{font-family:'Oswald',sans-serif;font-size:15px;letter-spacing:.2em;color:var(--ink-dim);text-align:center;margin-top:-6px;text-transform:uppercase}
+  .cue{text-align:center;color:var(--ink-dim);font-size:14px;line-height:1.5;max-width:34ch;margin:8px auto 4px;min-height:2.4em}
+  .scale{text-align:center;color:#7d8890;font-size:12px;line-height:1.45;max-width:36ch;margin:0 auto 4px}
+  .meta{display:flex;justify-content:center;gap:22px;color:var(--ink-dim);font-family:'Roboto Mono',monospace;font-size:13px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  .meta b{color:var(--ink)}
+  .next{text-align:center;font-size:12px;color:var(--ink-dim);letter-spacing:.05em;text-transform:uppercase;font-family:'Oswald',sans-serif;margin-top:2px}
+  .next b{color:var(--ink)}
+
+  .controls{margin-top:auto;padding-top:16px;display:flex;gap:8px}
+  .controls button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:14px 0;cursor:pointer;font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:13px;transition:.15s}
+  .controls .side{flex:1}
+  .controls .main{flex:2;background:var(--amber);color:#20160a;border-color:var(--amber)}
+  .controls .main.act{background:var(--go);border-color:var(--go);color:#0e1a0e}
+  .controls .end{color:var(--danger);border-color:#4a3a34}
+  .controls button:active{transform:translateY(1px)}
+
+  .bench{display:flex;flex-direction:column;gap:14px}
+  .bench .lead{font-size:13px;color:var(--ink-dim);line-height:1.55}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h3{font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:16px;display:flex;align-items:center;gap:8px}
+  .card h3 .tag{font-size:11px;color:var(--amber);border:1px solid var(--amber);border-radius:5px;padding:1px 6px;letter-spacing:.1em}
+  .card p{font-size:12px;color:var(--ink-dim);margin:6px 0 12px;line-height:1.5}
+  .bctimer{font-family:'Roboto Mono',monospace;font-weight:700;font-size:40px;font-variant-numeric:tabular-nums;text-align:center;margin:4px 0 10px}
+  .bctimer.hot{color:var(--amber)}
+  .brow{display:flex;gap:8px;align-items:center}
+  .brow button{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px 14px;cursor:pointer;font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:12px;flex:1}
+  .brow input{width:74px;background:#11151a;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px;font-family:'Roboto Mono',monospace;font-size:16px;text-align:center}
+  .brow .unit{font-size:12px;color:var(--ink-dim);white-space:nowrap}
+  .scorecard{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .scorecard h3{font-family:'Oswald',sans-serif;letter-spacing:.1em;text-transform:uppercase;font-size:14px;margin-bottom:10px;color:var(--amber)}
+  .scorecard .row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+  .scorecard .row:last-child{border-bottom:none}
+  .scorecard .row span:last-child{font-family:'Roboto Mono',monospace;font-weight:700}
+
+  footer{padding:10px 18px calc(14px + env(safe-area-inset-bottom));text-align:center;color:#5a656d;font-size:11px;border-top:1px solid var(--line)}
+  .hidden{display:none!important}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="s-ready">
+  <header>
+    <div class="brand">
+      <span class="eyebrow">PT</span>
+      <h1>Field Circuit</h1>
+      <span class="sub">bodyweight · no gear</span>
+    </div>
+    <div class="modes" id="nav">
+      <button id="mode-circuit" class="active">Circuit</button>
+      <button id="mode-build">Build</button>
+      <button id="mode-bench">Benchmark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- SETUP: CIRCUIT -->
+    <section id="setup-circuit" class="setup">
+      <div class="field">
+        <label>Conditioning tier</label>
+        <div class="chips" id="tiers"></div>
+      </div>
+      <div class="toggle">
+        <div><div class="tl">Burpee finisher</div><div class="ts">90-sec closer after the last round</div></div>
+        <button class="sw on" id="finToggle" aria-label="Toggle finisher"></button>
+      </div>
+      <div class="summary" id="c-summary"></div>
+      <button class="start-btn" id="startCircuit">Start conditioning</button>
+      <div class="hint">Timed work/rest with audio cues. Burns the engine, builds work capacity.</div>
+    </section>
+
+    <!-- SETUP: BUILD -->
+    <section id="setup-build" class="setup hidden">
+      <div class="field">
+        <label>Today's split</label>
+        <div class="chips" id="days"></div>
+      </div>
+      <div class="toggle">
+        <div><div class="tl">Pull-up bar available</div><div class="ts">Swaps rows for pull-ups / chin-ups on Pull day</div></div>
+        <button class="sw" id="barToggle" aria-label="Toggle pull-up bar"></button>
+      </div>
+      <div class="field">
+        <label>Session plan</label>
+        <div class="preview" id="b-preview"></div>
+      </div>
+      <div class="summary" id="b-summary"></div>
+      <button class="start-btn" id="startBuild">Start build</button>
+      <div class="hint">Do your reps at the tempo shown, tap Done, rest timer runs. Load a backpack where it says.</div>
+    </section>
+
+    <!-- RUNNER -->
+    <section id="runner" class="runner hidden">
+      <div class="rail" id="rail"></div>
+      <div class="phase" id="phase">Ready</div>
+      <div class="station" id="station">—</div>
+      <div class="clock" id="clock">0:00</div>
+      <div class="reps-unit hidden" id="repsUnit">reps</div>
+      <div class="cue" id="cue"></div>
+      <div class="scale hidden" id="scale"></div>
+      <div class="meta" id="meta"></div>
+      <div class="next" id="next"></div>
+      <div class="controls">
+        <button class="side" id="prevBtn">Prev</button>
+        <button class="main" id="mainBtn">Pause</button>
+        <button class="side" id="skipBtn">Skip</button>
+      </div>
+      <div class="controls" style="padding-top:8px">
+        <button class="end" id="endBtn" style="flex:1">End session</button>
+      </div>
+    </section>
+
+    <!-- BENCHMARK -->
+    <section id="bench" class="bench hidden">
+      <div class="lead">Retest once a month, same rules every time, so the numbers actually mean something. Log your results, then screenshot the card — nothing is saved between sessions.</div>
+      <div class="card">
+        <h3>Push-ups <span class="tag">2:00</span></h3>
+        <p>Max clean reps in two minutes. Rest in the up or plank position — the clock keeps running.</p>
+        <div class="bctimer" id="pu-clock">2:00</div>
+        <div class="brow" style="margin-bottom:10px"><button id="pu-start">Start test</button><button id="pu-reset">Reset</button></div>
+        <div class="brow"><span class="unit">Reps done</span><input type="number" id="pu-reps" min="0" inputmode="numeric" placeholder="0"></div>
+      </div>
+      <div class="card">
+        <h3>Sit-ups <span class="tag">2:00</span></h3>
+        <p>Max reps in two minutes. Shoulder blades to the deck each rep, anchor your feet.</p>
+        <div class="bctimer" id="su-clock">2:00</div>
+        <div class="brow" style="margin-bottom:10px"><button id="su-start">Start test</button><button id="su-reset">Reset</button></div>
+        <div class="brow"><span class="unit">Reps done</span><input type="number" id="su-reps" min="0" inputmode="numeric" placeholder="0"></div>
+      </div>
+      <div class="card">
+        <h3>Run <span class="tag">distance</span></h3>
+        <p>Run for time or distance — pick one and stay consistent. A steady mile or a hard 12 minutes both work; just repeat the same test.</p>
+        <div class="brow"><span class="unit">Time / dist</span><input type="text" id="run-val" style="width:auto;flex:1" placeholder="e.g. 1 mi in 9:20"></div>
+      </div>
+      <div class="scorecard">
+        <h3>Today's card</h3>
+        <div class="row"><span>Date</span><span id="sc-date">—</span></div>
+        <div class="row"><span>Push-ups (2:00)</span><span id="sc-pu">—</span></div>
+        <div class="row"><span>Sit-ups (2:00)</span><span id="sc-su">—</span></div>
+        <div class="row"><span>Run</span><span id="sc-run">—</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Progressive overload beats more reps. Hit each muscle ~2×/week, and take a full rest day — muscle is built recovering.</footer>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const fmt = s => { s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+
+  // ---------------- Content: shared warm-up / cooldown ----------------
+  const WARMUP = [
+    { name:"March / Jog in Place", t:40, cue:"Loosen up, get the blood moving." },
+    { name:"Arm Circles + Rolls",  t:30, cue:"Both directions. Wake up the shoulders." },
+    { name:"Slow Squats",          t:40, cue:"Full depth, controlled. Open the hips." },
+    { name:"Leg Swings / Hips",    t:30, cue:"Front-to-back each leg, then side to side." },
+    { name:"Push-up to Down-Dog",  t:40, cue:"Prep shoulders and hamstrings. No rush." },
+    { name:"Fast Feet Build-up",   t:20, cue:"Light and quick. Ramp the heart rate up." },
+  ];
+  const COOLDOWN = [
+    { name:"Walk it Out",       t:45, cue:"Bring the heart rate down. Long breaths." },
+    { name:"Chest / Shoulder",  t:40, cue:"Doorway or clasped hands behind you. Ease in." },
+    { name:"Hamstring Stretch", t:40, cue:"Hinge, soft knees. Don't force it." },
+    { name:"Quad / Hip Flexor", t:40, cue:"Each side. Stand tall, tuck the hips." },
+    { name:"Box Breathing",     t:35, cue:"In 4, hold 4, out 4, hold 4. Reset." },
+  ];
+
+  // ---------------- Content: CIRCUIT ----------------
+  const STATIONS = [
+    { name:"Push-ups",          cue:"Chest to deck. Drop to knees to keep moving." },
+    { name:"Air Squats",        cue:"Thighs to parallel, drive through heels, chest tall." },
+    { name:"Mountain Climbers", cue:"Hips low, drive the knees fast, hold the pace." },
+    { name:"Sit-ups",           cue:"Full range down, controlled. Anchor your feet." },
+    { name:"Reverse Lunges",    cue:"Alternate legs, back knee light to the floor." },
+    { name:"Plank",             cue:"Straight line head to heels. Squeeze, breathe." },
+  ];
+  const FINISHER = { name:"Burpees", cue:"Chest to deck, jump at the top. Pyramid it — pace, don't sprint." };
+  const TIERS = {
+    recruit:  { name:"Recruit",  rounds:3, work:30, rest:30, roundRest:60, blurb:"30s on / 30s off" },
+    standard: { name:"Standard", rounds:3, work:40, rest:20, roundRest:60, blurb:"40s on / 20s off" },
+    ranger:   { name:"Ranger",   rounds:4, work:45, rest:15, roundRest:45, blurb:"45s on / 15s off" },
+  };
+  let tierKey = "recruit", finisherOn = true;
+
+  // ---------------- Content: BUILD (push / pull / legs) ----------------
+  const DAYS_META = {
+    push: { name:"Push", blurb:"chest · shoulders · triceps" },
+    pull: { name:"Pull", blurb:"back · biceps · posture" },
+    legs: { name:"Legs", blurb:"quads · glutes · calves" },
+  };
+  function buildDayList(dayKey, hasBar){
+    if(dayKey === "push") return [
+      { name:"Push-ups",        sets:3, reps:"8–12", tempo:"3-1", rest:75, cue:"Chest to deck, elbows ~45°. Slow on the way down.", scale:"Easier: hands elevated · Harder: feet elevated" },
+      { name:"Pike Push-ups",   sets:3, reps:"6–10", tempo:"3-1", rest:75, cue:"Hips high, head between hands — this hits the shoulders.", scale:"Easier: more upright · Harder: feet on a chair" },
+      { name:"Chair Dips",      sets:3, reps:"8–12", tempo:"2-1", rest:60, cue:"Hands on a chair edge, dip to 90°. Triceps.", scale:"Easier: bend the knees · Harder: feet on a second chair" },
+      { name:"Diamond Push-ups",sets:2, reps:"8–12", tempo:"2-1", rest:60, cue:"Hands close under the chest. Inner chest + triceps.", scale:"Easier: on knees · Harder: feet elevated" },
+      { name:"Plank", holdT:40, sets:3, tempo:"hold", rest:45, cue:"Straight line, brace hard. Don't let the hips sag.", scale:"Easier: 20s · Harder: 60s or lift one foot" },
+    ];
+    if(dayKey === "pull") return [
+      hasBar
+        ? { name:"Pull-ups", sets:3, reps:"AMRAP", tempo:"2-2", rest:90, cue:"Full hang to chin over the bar. Control the drop.", scale:"Easier: band or slow negatives · Harder: add a backpack" }
+        : { name:"Inverted Rows", sets:3, reps:"8–12", tempo:"2-3", rest:75, cue:"Under a sturdy table, pull chest to the edge. Squeeze the blades.", scale:"Easier: more upright · Harder: feet forward or elevated" },
+      hasBar
+        ? { name:"Chin-ups", sets:3, reps:"6–10", tempo:"2-2", rest:75, cue:"Palms toward you. Back + biceps.", scale:"Easier: negatives · Harder: slow and paused" }
+        : { name:"Doorway Rows", sets:3, reps:"10–15", tempo:"2-2", rest:60, cue:"Grip a doorframe, lean back, row in. Upper back.", scale:"Easier: stand taller · Harder: one arm at a time" },
+      { name:"Backpack Curls",  sets:3, reps:"10–15", tempo:"2-1", rest:45, cue:"Load a backpack, curl slow, no swing. Biceps.", scale:"Easier: lighter pack · Harder: slower or one arm" },
+      { name:"Rear-Delt Raise", sets:2, reps:"12–15", tempo:"2-1", rest:45, cue:"Bent over, raise the pack out to the sides. Posture + rear delts.", scale:"Easier: no load · Harder: pause at the top" },
+      { name:"Superman Hold", holdT:25, sets:3, tempo:"hold", rest:45, cue:"Lift chest, arms and legs off the floor. Low back + posture.", scale:"Easier: 15s · Harder: 35s" },
+    ];
+    return [ // legs
+      { name:"Squats",             sets:3, reps:"15–20", tempo:"3-1", rest:75, cue:"Below parallel, chest tall, drive through the heels.", scale:"Easier: to a chair · Harder: hold a backpack or pause" },
+      { name:"Split Squats",       sets:3, reps:"8–12", tempo:"3-1", rest:75, cue:"Rear foot on a couch, drop straight down. Each leg.", scale:"Easier: reverse lunge · Harder: add a backpack" },
+      { name:"Glute Bridges",      sets:3, reps:"12–20", tempo:"2-1", rest:60, cue:"Shoulders on a couch, drive hips up, squeeze at the top.", scale:"Easier: bridge off the floor · Harder: single leg" },
+      { name:"Calf Raises",        sets:3, reps:"12–20", tempo:"2-1", rest:45, cue:"On a step edge, full stretch to full rise. One leg at a time.", scale:"Easier: two legs · Harder: pause at the top" },
+      { name:"Wall Sit", holdT:40, sets:3, tempo:"hold", rest:45, cue:"Thighs parallel, back flat on the wall. Quads on fire.", scale:"Easier: 25s · Harder: 60s" },
+    ];
+  }
+  let buildDay = "push", hasBar = false;
+
+  // ---------------- Audio ----------------
+  let actx = null;
+  function ensureAudio(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx && actx.state==="suspended") actx.resume(); }
+  function beep(freq,dur,vol){ if(!actx) return; try{
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type="sine"; o.frequency.value=freq; g.gain.value=vol==null?0.13:vol;
+    o.connect(g); g.connect(actx.destination);
+    const now=actx.currentTime; o.start(now);
+    g.gain.setValueAtTime(g.gain.value,now); g.gain.exponentialRampToValueAtTime(0.0001,now+dur); o.stop(now+dur+0.02);
+  }catch(e){} }
+  const tick=()=>beep(880,0.09,0.10);
+  const goWork=()=>{ beep(300,0.12,0.14); setTimeout(()=>beep(600,0.22,0.16),130); };
+  const goRest=()=>beep(440,0.30,0.12);
+  const finish=()=>{ beep(523,0.16); setTimeout(()=>beep(659,0.16),160); setTimeout(()=>beep(784,0.34),330); };
+
+  // ---------------- Wake lock ----------------
+  let wake=null;
+  async function keepAwake(){ try{ if("wakeLock" in navigator) wake=await navigator.wakeLock.request("screen"); }catch(e){} }
+  function releaseAwake(){ try{ if(wake){ wake.release(); wake=null; } }catch(e){} }
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && running && !paused) keepAwake(); });
+
+  // ---------------- Sequence builders ----------------
+  function buildCircuit(){
+    const T=TIERS[tierKey], seq=[];
+    const coolSeg = T.rounds + (finisherOn?2:1);
+    seq.push({kind:"prep",label:"Warm-up",name:"Get Ready",t:8,cue:"Session starts in a moment. Loosen up.",railSeg:0});
+    WARMUP.forEach(w=>seq.push({kind:"warmup",label:"Warm-up",name:w.name,t:w.t,cue:w.cue,railSeg:0}));
+    for(let r=1;r<=T.rounds;r++){
+      STATIONS.forEach((s,i)=>{
+        seq.push({kind:"work",label:"Work",name:s.name,t:T.work,cue:s.cue,round:r,rounds:T.rounds,railSeg:r});
+        const last=(i===STATIONS.length-1);
+        if(!(last && r===T.rounds)){
+          seq.push({kind:last?"roundrest":"rest",label:last?"Round Rest":"Rest",name:last?("Round "+r+" done"):"Rest",
+            t:last?T.roundRest:T.rest,cue:last?"Shake it out. Water. Next round coming.":"Breathe. Next station loading.",
+            round:r,rounds:T.rounds,railSeg:r});
+        }
+      });
+    }
+    if(finisherOn){
+      seq.push({kind:"roundrest",label:"Finisher Prep",name:"Last Push",t:20,cue:"One finisher left. Empty the tank.",railSeg:T.rounds+1});
+      seq.push({kind:"work",label:"Finisher",name:FINISHER.name,t:90,cue:FINISHER.cue,railSeg:T.rounds+1});
+    }
+    seq.push({kind:"roundrest",label:"Cooldown",name:"Ease Down",t:8,cue:"Circuit done. Cooldown next.",railSeg:coolSeg});
+    COOLDOWN.forEach(c=>seq.push({kind:"cool",label:"Cooldown",name:c.name,t:c.t,cue:c.cue,railSeg:coolSeg}));
+    seq.push({kind:"done",label:"Complete",name:"Session Complete",t:0,cue:"Good work. Log it and recover.",railSeg:coolSeg});
+    return seq;
+  }
+
+  function buildBuild(){
+    const list=buildDayList(buildDay,hasBar), seq=[];
+    seq.push({kind:"prep",label:"Warm-up",name:"Get Ready",t:8,cue:"Starting soon. Loosen up.",railSeg:0});
+    WARMUP.forEach(w=>seq.push({kind:"warmup",label:"Warm-up",name:w.name,t:w.t,cue:w.cue,railSeg:0}));
+    list.forEach((ex,ei)=>{
+      const rs=ei+1;
+      for(let s=1;s<=ex.sets;s++){
+        if(ex.holdT){
+          seq.push({kind:"set",label:ex.name,phase:"HOLD "+s+" / "+ex.sets,name:ex.name,t:ex.holdT,
+            cue:ex.cue,scale:ex.scale,setNo:s,setTotal:ex.sets,railSeg:rs});
+        } else {
+          seq.push({kind:"set",paced:true,phase:"SET "+s+" / "+ex.sets,name:ex.name,reps:ex.reps,tempo:ex.tempo,
+            cue:ex.cue,scale:ex.scale,setNo:s,setTotal:ex.sets,railSeg:rs});
+        }
+        const lastOverall=(ei===list.length-1)&&(s===ex.sets);
+        if(!lastOverall){
+          const nextName=(s<ex.sets)?(ex.name+" · set "+(s+1)):list[ei+1].name;
+          seq.push({kind:"rest",label:"Rest",name:"Rest",t:ex.rest,cue:"Up next: "+nextName,railSeg:rs});
+        }
+      }
+    });
+    seq.push({kind:"done",label:"Complete",name:"Session Complete",t:0,cue:"Good work. Recover and refuel — protein helps.",railSeg:list.length+1});
+    return seq;
+  }
+
+  function stateClassFor(s){
+    if(s.kind==="work"||s.kind==="set") return "s-work";
+    if(s.kind==="rest"||s.kind==="cool") return "s-rest";
+    if(s.kind==="roundrest"||s.kind==="warmup"||s.kind==="prep") return "s-roundrest";
+    if(s.kind==="done") return "s-done";
+    return "s-ready";
+  }
+
+  // ---------------- Runner engine (shared) ----------------
+  let seq=[], idx=0, remain=0, running=false, paused=false, ticker=null, lastWhole=null;
+  const isTimed = s => s && s.kind!=="done" && !s.paced && s.t>0;
+
+  function renderRail(){
+    let max=0; seq.forEach(s=>{ if(s.railSeg>max) max=s.railSeg; });
+    const rail=$("rail"); rail.innerHTML="";
+    for(let i=0;i<=max;i++){ const d=document.createElement("div"); d.className="seg"; rail.appendChild(d); }
+  }
+  function paintRail(){
+    const ci=seq[idx].railSeg, segs=$("rail").children;
+    for(let i=0;i<segs.length;i++) segs[i].className="seg"+(i<ci?" done":"")+(i===ci?" cur":"");
+  }
+  function nextPreview(){
+    const nx=seq[idx+1];
+    if(!nx){ $("next").innerHTML=""; return; }
+    if(nx.kind==="done"){ $("next").innerHTML="Next · <b>Finish</b>"; return; }
+    let n=nx.name; if(nx.paced) n+=" · set "+nx.setNo;
+    $("next").innerHTML="Next · <b>"+n+"</b>";
+  }
+  function updateMainBtn(s){
+    const b=$("mainBtn");
+    if(s.kind==="done"){ b.textContent="Exit"; b.className="main act"; return; }
+    if(s.paced){ b.textContent="Done set"; b.className="main act"; return; }
+    b.textContent = paused?"Resume":"Pause"; b.className="main"+(paused?" act":"");
+  }
+
+  function showStep(){
+    const s=seq[idx];
+    document.body.className=stateClassFor(s);
+    $("phase").textContent=s.phase||s.label;
+    $("station").textContent=s.name;
+    $("cue").textContent=s.cue||"";
+    const sc=$("scale"); if(s.scale){ sc.textContent=s.scale; sc.classList.remove("hidden"); } else sc.classList.add("hidden");
+    updateMainBtn(s);
+
+    if(s.kind==="done"){
+      $("clock").textContent="—"; $("repsUnit").classList.add("hidden");
+      $("meta").innerHTML=""; $("next").innerHTML="Session complete"; paintRail(); return;
+    }
+    if(s.paced){
+      $("clock").textContent=s.reps;
+      $("repsUnit").textContent = s.reps==="AMRAP" ? "max reps" : "reps";
+      $("repsUnit").classList.remove("hidden");
+      $("meta").innerHTML="<span>Tempo <b>"+s.tempo+"</b></span><span>Set <b>"+s.setNo+"</b>/"+s.setTotal+"</span>";
+      nextPreview(); paintRail(); return;
+    }
+    // timed
+    $("repsUnit").classList.add("hidden");
+    remain=s.t; lastWhole=null; $("clock").textContent=fmt(remain);
+    let m="";
+    if(s.round) m="<span>Round <b>"+s.round+"</b>/"+s.rounds+"</span>";
+    else if(s.setNo) m="<span>Set <b>"+s.setNo+"</b>/"+s.setTotal+"</span>";
+    $("meta").innerHTML=m;
+    nextPreview(); paintRail();
+  }
+
+  function loop(){
+    if(paused||!running) return;
+    const now=performance.now();
+    remain-=(now-loop._last)/1000; loop._last=now;
+    if(remain<0) remain=0;
+    $("clock").textContent=fmt(remain);
+    const whole=Math.ceil(remain);
+    if(whole!==lastWhole){ lastWhole=whole; if(whole<=3&&whole>=1) tick(); }
+    if(remain<=0){ advance(true); return; }
+    ticker=requestAnimationFrame(loop);
+  }
+  function runFrom(){ loop._last=performance.now(); ticker=requestAnimationFrame(loop); }
+
+  function advance(playCue){
+    cancelAnimationFrame(ticker);
+    if(idx>=seq.length-1){ sessionDone(); return; }
+    idx++;
+    const s=seq[idx];
+    showStep();
+    if(s.kind==="done"){ sessionDone(); return; }
+    if(playCue && isTimed(s)){ (s.kind==="work"||s.kind==="set") ? goWork() : goRest(); }
+    if(running && !paused && isTimed(s)) runFrom();
+  }
+  function back(){
+    if(idx>0){ cancelAnimationFrame(ticker); idx--; showStep(); if(running&&!paused&&isTimed(seq[idx])) runFrom(); }
+  }
+  function sessionDone(){ running=false; paused=false; cancelAnimationFrame(ticker); releaseAwake(); finish(); document.body.className="s-done"; const s=seq[idx]; if(s) showStep(); }
+
+  function startSession(builtSeq){
+    ensureAudio(); keepAwake();
+    seq=builtSeq; idx=0; running=true; paused=false;
+    $("setup-circuit").classList.add("hidden");
+    $("setup-build").classList.add("hidden");
+    $("bench").classList.add("hidden");
+    $("runner").classList.remove("hidden");
+    $("nav").classList.add("gone");
+    renderRail(); showStep();
+    if(isTimed(seq[0])) runFrom();
+  }
+  function togglePause(){
+    if(!running) return;
+    paused=!paused; const b=$("mainBtn");
+    if(paused){ cancelAnimationFrame(ticker); releaseAwake(); }
+    else { ensureAudio(); keepAwake(); if(isTimed(seq[idx])) runFrom(); }
+    updateMainBtn(seq[idx]);
+  }
+  function endSession(){
+    running=false; paused=false; cancelAnimationFrame(ticker); releaseAwake();
+    $("runner").classList.add("hidden");
+    $("nav").classList.remove("gone");
+    document.body.className="s-ready";
+    setMode(navMode);
+  }
+
+  // ---------------- Setup UI ----------------
+  function renderTiers(){
+    const w=$("tiers"); w.innerHTML="";
+    Object.keys(TIERS).forEach(k=>{
+      const T=TIERS[k], b=document.createElement("button");
+      b.className="chip"+(k===tierKey?" sel":"");
+      b.innerHTML="<div class='tn'>"+T.name+"</div><div class='td'>"+T.rounds+" rounds<br>"+T.blurb+"</div>";
+      b.onclick=()=>{ tierKey=k; renderTiers(); renderCircuitSummary(); };
+      w.appendChild(b);
+    });
+  }
+  function estCircuit(){
+    const T=TIERS[tierKey]; let s=8; WARMUP.forEach(w=>s+=w.t);
+    const per=STATIONS.length*T.work+(STATIONS.length-1)*T.rest+T.roundRest;
+    s+=per*T.rounds-T.roundRest; if(finisherOn) s+=110; s+=8; COOLDOWN.forEach(c=>s+=c.t);
+    return Math.round(s/60);
+  }
+  function renderCircuitSummary(){
+    const T=TIERS[tierKey];
+    $("c-summary").innerHTML="<b>"+T.name+"</b> · "+T.rounds+" rounds of "+STATIONS.length+" stations · <b>"+T.work+"s</b> on / <b>"+T.rest+"s</b> off"+(finisherOn?" · burpee finisher":"")+"<br>Warm-up + circuit + cooldown ≈ <b>"+estCircuit()+" min</b>";
+  }
+  function renderDays(){
+    const w=$("days"); w.innerHTML="";
+    Object.keys(DAYS_META).forEach(k=>{
+      const D=DAYS_META[k], b=document.createElement("button");
+      b.className="chip"+(k===buildDay?" sel":"");
+      b.innerHTML="<div class='tn'>"+D.name+"</div><div class='td'>"+D.blurb+"</div>";
+      b.onclick=()=>{ buildDay=k; renderDays(); renderBuildPreview(); };
+      w.appendChild(b);
+    });
+  }
+  function estBuild(){
+    const list=buildDayList(buildDay,hasBar); let s=8; WARMUP.forEach(w=>s+=w.t);
+    list.forEach(ex=>{ s += ex.sets*(ex.holdT?ex.holdT:40) + ex.sets*ex.rest; });
+    s-=list[list.length-1].rest;
+    return Math.round(s/60);
+  }
+  function renderBuildPreview(){
+    const list=buildDayList(buildDay,hasBar), p=$("b-preview"); p.innerHTML="";
+    list.forEach(ex=>{
+      const val = ex.holdT ? (ex.sets+" × "+ex.holdT+"s") : (ex.sets+" × "+ex.reps);
+      const row=document.createElement("div"); row.className="prow";
+      row.innerHTML="<span class='pn'>"+ex.name+"</span><span class='pv'>"+val+"</span>";
+      p.appendChild(row);
+    });
+    $("b-summary").innerHTML="<b>"+DAYS_META[buildDay].name+" day</b> · "+list.length+" exercises · rep-based with tempo<br>Warm-up + work + cooldown ≈ <b>"+estBuild()+" min</b> · run each split ~2×/week";
+  }
+
+  // ---------------- Benchmark ----------------
+  const bench={ pu:{dur:120,remain:120,id:null,running:false}, su:{dur:120,remain:120,id:null,running:false} };
+  const bcFmt=s=>{ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+  function bcRender(k){ const el=$(k+"-clock"),b=bench[k]; el.textContent=bcFmt(b.remain); el.classList.toggle("hot",b.running); }
+  function bcStart(k){ ensureAudio(); const b=bench[k]; if(b.running) return; if(b.remain<=0) b.remain=b.dur; b.running=true; bcRender(k);
+    let last=performance.now();
+    b.id=setInterval(()=>{ const now=performance.now(); b.remain-=(now-last)/1000; last=now;
+      if(b.remain<=0){ b.remain=0; b.running=false; clearInterval(b.id); finish(); }
+      else { const w=Math.ceil(b.remain); if(w<=3&&w>=1) tick(); } bcRender(k); },100);
+  }
+  function bcReset(k){ const b=bench[k]; b.running=false; clearInterval(b.id); b.remain=b.dur; bcRender(k); }
+  function updateCard(){
+    $("sc-date").textContent=new Date().toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+    $("sc-pu").textContent=$("pu-reps").value?$("pu-reps").value+" reps":"—";
+    $("sc-su").textContent=$("su-reps").value?$("su-reps").value+" reps":"—";
+    $("sc-run").textContent=$("run-val").value||"—";
+  }
+
+  // ---------------- Mode nav ----------------
+  let navMode="circuit";
+  function setMode(m){
+    navMode=m;
+    $("mode-circuit").classList.toggle("active",m==="circuit");
+    $("mode-build").classList.toggle("active",m==="build");
+    $("mode-bench").classList.toggle("active",m==="bench");
+    $("setup-circuit").classList.toggle("hidden",m!=="circuit");
+    $("setup-build").classList.toggle("hidden",m!=="build");
+    $("bench").classList.toggle("hidden",m!=="bench");
+    $("runner").classList.add("hidden");
+    document.body.className="s-ready";
+    if(m==="bench") updateCard();
+  }
+
+  // ---------------- Wire up ----------------
+  $("mode-circuit").onclick=()=>setMode("circuit");
+  $("mode-build").onclick=()=>setMode("build");
+  $("mode-bench").onclick=()=>setMode("bench");
+  $("finToggle").onclick=()=>{ finisherOn=!finisherOn; $("finToggle").classList.toggle("on",finisherOn); renderCircuitSummary(); };
+  $("barToggle").onclick=()=>{ hasBar=!hasBar; $("barToggle").classList.toggle("on",hasBar); renderBuildPreview(); };
+  $("startCircuit").onclick=()=>startSession(buildCircuit());
+  $("startBuild").onclick=()=>startSession(buildBuild());
+
+  $("mainBtn").onclick=()=>{ const s=seq[idx]; if(!s) return;
+    if(s.kind==="done"){ endSession(); return; }
+    if(s.paced){ cancelAnimationFrame(ticker); advance(true); return; }
+    togglePause();
+  };
+  $("skipBtn").onclick=()=>{ if(running){ cancelAnimationFrame(ticker); advance(false); } };
+  $("prevBtn").onclick=back;
+  $("endBtn").onclick=endSession;
+
+  $("pu-start").onclick=()=>bcStart("pu");
+  $("pu-reset").onclick=()=>bcReset("pu");
+  $("su-start").onclick=()=>bcStart("su");
+  $("su-reset").onclick=()=>bcReset("su");
+  ["pu-reps","su-reps","run-val"].forEach(id=>$(id).addEventListener("input",updateCard));
+
+  renderTiers(); renderCircuitSummary(); renderDays(); renderBuildPreview();
+})();
+</script>
+</body>
+</html>
